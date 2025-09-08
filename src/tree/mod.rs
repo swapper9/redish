@@ -10,11 +10,15 @@ pub mod tree_error;
 mod wal;
 mod wal_reader;
 mod wal_writer;
+mod server_commands;
 
 pub use cache::*;
 pub use compression::*;
 pub use data_value::*;
 pub use settings::*;
+
+#[cfg(feature = "server")]
+pub use server_commands::*;
 
 use crate::config::DEFAULT_DB_PATH;
 use crate::tree::transaction_manager::TransactionManager;

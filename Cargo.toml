@@ -1,6 +1,6 @@
 [package]
 name = "redish"
-version = "0.5.1"
+version = "0.6.0"
 edition = "2021"
 rust-version = "1.85"
 authors = ["Swapper9 <swapper9@gmail.com>"]
@@ -13,6 +13,10 @@ homepage = "https://github.com/swapper9/redish"
 keywords = ["database", "key-value", "in-memory", "persistence", "indexing"]
 categories = ["database", "caching"]
 
+[features]
+default = []
+server = ["tokio", "serde", "clap"]
+
 [profile.release]
 opt-level = 3             
 lto = true
@@ -23,6 +27,11 @@ strip = true
 [lib]
 name = "redish"
 path = "src/lib.rs"
+
+[[bin]]
+name = "redish-server"
+path = "src/main.rs"
+required-features = ["server"]
 
 [dependencies]
 bincode = "2.0.1"
@@ -39,6 +48,9 @@ chrono = "0.4.41"
 growable-bloom-filter = "2.1.1"
 serde_json = "1.0"
 thiserror = "2.0.12"
+tokio = { version = "1.0", features = ["full"], optional = true }
+serde = { version = "1.0", features = ["derive"], optional = true }
+clap = { version = "4.0", features = ["derive"], optional = true }
 
 [dev-dependencies]
 criterion = { version = "0.6", features = ["html_reports"] }

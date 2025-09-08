@@ -24,6 +24,10 @@ Default settings are:
 All these settings could be altered via TreeSettingsBuilder.
 
 ## Usage:
+### Features
+
+- **default**: base library
+- **server**: TCP server for standalone usage
 
 ```
 use std::time::Duration;
