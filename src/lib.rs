@@ -26,5 +26,12 @@ pub mod util;
 pub mod config;
 pub mod logger;
 
+#[cfg(feature = "server")]
+pub mod auth;
+
+#[cfg(feature = "server")]
+pub mod tls;
+
 pub use crate::tree::{Tree, DataValue, TreeSettings, TreeSettingsBuilder};
+pub use crate::tree::tree_error::{TreeError, TreeResult};
 pub use bincode::{Decode, Encode};

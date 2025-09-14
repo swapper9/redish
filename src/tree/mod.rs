@@ -1,6 +1,8 @@
 pub mod cache;
 mod compression;
 pub mod data_value;
+#[cfg(feature = "server")]
+mod server_commands;
 pub mod settings;
 mod sstable;
 mod test;
@@ -10,7 +12,8 @@ pub mod tree_error;
 mod wal;
 mod wal_reader;
 mod wal_writer;
-mod server_commands;
+#[cfg(feature = "server")]
+mod server_commands_test;
 
 pub use cache::*;
 pub use compression::*;
@@ -50,7 +53,7 @@ pub struct Tree {
     immutable_mem_tables: VecDeque<BTreeMap<Vec<u8>, DataValue>>,
     ss_tables: Vec<PathBuf>,
     bloom_filters: Vec<BloomFilter>,
-    settings: TreeSettings,
+    pub settings: TreeSettings,
     index_cache: LRUIndexCache,
     value_cache: LRUValueCache,
     wal_writer: Option<WalWriter>,
@@ -779,6 +782,36 @@ impl Tree {
             }
         }
         Ok(false)
+    }
+
+    pub fn scan_keys_by_prefix(&mut self, prefix: &[u8]) -> TreeResult<Vec<Vec<u8>>> {
+        let mut keys = Vec::new();
+
+        for key in self.mem_table.keys() {
+            if key.starts_with(prefix) {
+                keys.push(key.clone());
+            }
+        }
+
+        for mem_table in &self.immutable_mem_tables {
+            for key in mem_table.keys() {
+                if key.starts_with(prefix) && !keys.contains(key) {
+                    keys.push(key.clone());
+                }
+            }
+        }
+
+        for sst_path in &self.ss_tables {
+            if let Ok((sstable, _)) = self.load_sstable_with_bloom_filter(sst_path) {
+                for key in sstable.keys() {
+                    if key.starts_with(prefix) && !keys.contains(key) {
+                        keys.push(key.clone());
+                    }
+                }
+            }
+        }
+
+        Ok(keys)
     }
 
     /// Flushes the current memory table to disk.

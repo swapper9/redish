@@ -6,6 +6,10 @@ use crate::config::{
 use crate::tree::{CompressionConfig, Compressor};
 use std::path::PathBuf;
 
+pub const AUTH_USERS_NAMESPACE: &str = "auth:users:";
+pub const ADMIN_USERNAME: &str = "admin";
+pub const ADMIN_DEFAULT_PASSWORD: &str = "admin";
+
 /// Configuration settings for the LSM Tree database.
 ///
 /// `TreeSettings` contains all the configuration options that control the behavior
