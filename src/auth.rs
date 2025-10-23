@@ -3,7 +3,8 @@
 use crate::tree::tree_error::{TreeError};
 use crate::tree::AUTH_USERS_NAMESPACE;
 use crate::{Decode, Encode, Tree};
-use argon2::password_hash::{rand_core::OsRng, SaltString};
+use rand::rngs::OsRng;
+use argon2::password_hash::{SaltString};
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use log::{error, info, warn};
 use std::collections::{HashSet};
