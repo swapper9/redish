@@ -6,7 +6,7 @@ mod sstable;
 mod test;
 mod transaction;
 mod transaction_manager;
-mod tree_error;
+pub mod tree_error;
 mod wal;
 mod wal_reader;
 mod wal_writer;

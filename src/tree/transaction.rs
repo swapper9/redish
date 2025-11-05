@@ -105,6 +105,38 @@ impl Tree {
         Ok(result)
     }
 
+    /// Retrieves and deserializes a typed value within the context of a transaction.
+    ///
+    /// This method reads from the transaction's local write set first, then falls back
+    /// to the main tree storage if the key is not found locally. The value is automatically
+    /// deserialized using bincode. The read operation is recorded for transaction validation.
+    ///
+    /// # Arguments
+    /// - `tx_id` - The transaction ID
+    /// - `key` - The string key to look up
+    ///
+    /// # Type Parameters
+    /// - `T` - The type to deserialize to, must implement bincode::Decode
+    ///
+    /// # Returns
+    /// - `Ok(Some(T))` - The deserialized value if found and valid
+    /// - `Ok(None)` - If the key doesn't exist, has expired, or deserialization fails
+    /// - `Err(TreeError)` - If the transaction is invalid or a read error occurs
+    pub fn get_typed_tx<T>(&mut self, tx_id: u64, key: &str) -> TreeResult<Option<T>>
+    where
+        T: bincode::Decode<()>,
+    {
+        let key_bytes = key.as_bytes();
+        match self.get_tx(tx_id, key_bytes)? {
+            Some(value_bytes) => {
+                let (decoded, _) =
+                    bincode::decode_from_slice(&value_bytes, self.settings.bincode_config)?;
+                Ok(Some(decoded))
+            }
+            None => Ok(None),
+        }
+    }
+
     /// Stores a key-value pair within the context of a transaction.
     ///
     /// This method adds the key-value pair to the transaction's local write set
@@ -130,6 +162,74 @@ impl Tree {
         let data_value = DataValue::new(value, ttl);
         let tx_manager = self.tx_manager.lock().unwrap();
         tx_manager.write_transaction(tx_id, key, data_value)
+    }
+
+    /// Stores a typed value within the context of a transaction without TTL.
+    ///
+    /// The value is automatically serialized using bincode and added to the
+    /// transaction's local write set. Changes will only become visible after
+    /// a successful commit.
+    ///
+    /// # Arguments
+    /// - `tx_id` - The transaction ID
+    /// - `key` - The string key to store the value under
+    /// - `value` - The value to store (must implement Encode trait)
+    ///
+    /// # Type Parameters
+    /// - `T` - The type of value to store, must implement bincode::Encode
+    ///
+    /// # Returns
+    /// - `Ok(())` - If the operation succeeds
+    /// - `Err(TreeError)` - If the transaction is invalid or serialization fails
+    pub fn put_typed_tx<T>(&mut self, tx_id: u64, key: &str, value: &T) -> TreeResult<()>
+    where
+        T: bincode::Encode,
+    {
+        self.put_typed_tx_with_ttl_optional(tx_id, key, value, None)
+    }
+
+    /// Stores a typed value within the context of a transaction with a TTL.
+    ///
+    /// The value is automatically serialized using bincode and will expire
+    /// after the specified duration from the time of commit.
+    ///
+    /// # Arguments
+    /// - `tx_id` - The transaction ID
+    /// - `key` - The string key to store the value under
+    /// - `value` - The value to store (must implement Encode trait)
+    /// - `ttl` - Time-to-live duration for the value
+    ///
+    /// # Type Parameters
+    /// - `T` - The type of value to store, must implement bincode::Encode
+    ///
+    /// # Returns
+    /// - `Ok(())` - If the operation succeeds
+    /// - `Err(TreeError)` - If the transaction is invalid or serialization fails
+    pub fn put_typed_tx_with_ttl<T>(
+        &mut self,
+        tx_id: u64,
+        key: &str,
+        value: &T,
+        ttl: Duration,
+    ) -> TreeResult<()>
+    where
+        T: bincode::Encode,
+    {
+        self.put_typed_tx_with_ttl_optional(tx_id, key, value, Some(ttl))
+    }
+
+    fn put_typed_tx_with_ttl_optional<T>(
+        &mut self,
+        tx_id: u64,
+        key: &str,
+        value: &T,
+        ttl: Option<Duration>,
+    ) -> TreeResult<()>
+    where
+        T: bincode::Encode,
+    {
+        let serialized = bincode::encode_to_vec(value, self.settings.bincode_config)?;
+        self.put_tx(tx_id, key.as_bytes().to_vec(), serialized, ttl)
     }
 
     /// Commits a transaction, making all its changes permanent and visible to other transactions.
