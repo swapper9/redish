@@ -33,7 +33,7 @@ use std::thread;
 use std::time::{Duration, SystemTime};
 
 static INIT: Lazy<()> = Lazy::new(|| {
-    logger::init_logger().expect("Logger was not initialized!");
+    logger::init_logger();
 });
 
 pub struct BloomFilter {
